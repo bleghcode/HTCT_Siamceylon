@@ -3,21 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CTR Database</title>
+  <title>Contract Database</title>
   <link rel="icon" type="image/png" href="/favicon.png">
+  <script>
+    // ใช้ธีมที่เคยเลือกไว้ก่อนวาดหน้า (กันจอกะพริบ) ถ้าไม่มี = Dark เหมือนเดิม
+    try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
 
+    /* ===== ธีม: Dark (ค่าเริ่มต้น) / Light (เมื่อ <html data-theme="light">) ===== */
     :root {
+      color-scheme: dark;
+      --bg: #121212;
+      --text: #ffffff;
+      --card: #1e1e1e;
+      --card-shadow: none;
+      --border: #2a2a2a;
+      --border-strong: #333333;
+      --left-neutral: #444444;
+      --text-soft: #aaaaaa;
+      --muted: #888888;
+      --faint: #666666;
+      --tab-text: #aaaaaa;
+      --bar: #181818;
+      --chip-text: #cccccc;
+      --chip-active-bg: #0a2a52;
+      --chip-active-text: #ffffff;
+      --badge-text: #121212;
+      --dot-none: #bbbbbb;
       --red: #ff4d4f;
       --yellow: #faad14;
       --green: #52c41a;
-      --muted: #888;
+      --new-gradient: linear-gradient(90deg, #ff4fd8, #ff9f43, #ffe14d, #4dff88, #4dd2ff, #a77bff, #ff4fd8);
+      --new-solid: #ffe14d;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f5f6f8;
+      --text: #1a1a1a;
+      --card: #ffffff;
+      --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --border: #e3e5e8;
+      --border-strong: #d0d4d9;
+      --left-neutral: #c4c8ce;
+      --text-soft: #555555;
+      --muted: #6b7280;
+      --faint: #8a8f98;
+      --tab-text: #555555;
+      --bar: #ffffff;
+      --chip-text: #333333;
+      --chip-active-bg: #e6f0ff;
+      --chip-active-text: #003a8c;
+      --badge-text: #ffffff;
+      --dot-none: #8c8c8c;
+      --red: #cf1322;
+      --yellow: #b36b00;
+      --green: #2f8f0a;
+      --new-gradient: linear-gradient(90deg, #d6249f, #e8590c, #b8860b, #1b9e4b, #0b7fb8, #6f42c1, #d6249f);
+      --new-solid: #b8860b;
     }
 
     body {
-      background-color: #121212;
-      color: #fff;
+      background-color: var(--bg);
+      color: var(--text);
       padding: 30px 20px 80px; /* เว้นที่ด้านล่างให้แถบสรุปสถานะ */
       display: flex;
       flex-direction: column;
@@ -25,17 +74,25 @@
       min-height: 100vh;
     }
 
+    /* ปุ่มสลับธีม มุมขวาบน */
+    .theme-toggle {
+      position: fixed; top: 10px; right: 12px; z-index: 20;
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 1px solid var(--border-strong); background: var(--card); color: var(--text);
+      font-size: 18px; line-height: 1; cursor: pointer;
+    }
+
     .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
     .tab {
-      padding: 10px 26px; border-radius: 8px; border: 1px solid #333;
-      background: #1e1e1e; color: #aaa; font-size: 16px; font-weight: bold; cursor: pointer;
+      padding: 10px 26px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--card); color: var(--tab-text); font-size: 16px; font-weight: bold; cursor: pointer;
     }
     .tab.active { background: #0070f3; border-color: #0070f3; color: #fff; }
 
     .search-box { width: 100%; max-width: 600px; margin-bottom: 24px; }
     .search-box input {
       width: 100%; padding: 15px 20px; font-size: 18px; border-radius: 8px;
-      border: 1px solid #333; background-color: #1e1e1e; color: #fff; outline: none;
+      border: 1px solid var(--border-strong); background-color: var(--card); color: var(--text); outline: none;
       transition: border-color 0.3s;
     }
     .search-box input:focus { border-color: #0070f3; }
@@ -46,8 +103,9 @@
     }
 
     .result-item {
-      background-color: #1e1e1e; border-radius: 10px; padding: 20px;
-      border: 1px solid #2a2a2a; border-left: 4px solid #444;
+      background-color: var(--card); border-radius: 10px; padding: 20px;
+      border: 1px solid var(--border); border-left: 4px solid var(--left-neutral);
+      box-shadow: var(--card-shadow);
       display: flex; flex-direction: column;
     }
     .result-item.st-expired { border-left-color: var(--red); }
@@ -55,7 +113,7 @@
     .result-item.st-ok { border-left-color: var(--green); }
 
     .item-name { font-size: 20px; font-weight: bold; margin-bottom: 4px; word-break: break-word; }
-    .meta { font-size: 14px; color: #aaa; }
+    .meta { font-size: 14px; color: var(--text-soft); }
     .meta + .meta { margin-top: 2px; }
 
     .label { font-size: 12px; color: var(--muted); margin-top: 14px; }
@@ -67,11 +125,11 @@
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .btn-open:hover { background-color: #0051a8; }
-    .no-file { margin-top: 6px; color: #666; font-size: 14px; }
+    .no-file { margin-top: 6px; color: var(--faint); font-size: 14px; }
 
     .expiry-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
     .expiry-date { font-size: 16px; font-weight: 500; }
-    .badge { font-size: 12px; font-weight: bold; padding: 3px 10px; border-radius: 999px; color: #121212; }
+    .badge { font-size: 12px; font-weight: bold; padding: 3px 10px; border-radius: 999px; color: var(--badge-text); }
     .st-expired .badge { background: var(--red); }
     .st-soon .badge { background: var(--yellow); }
     .st-ok .badge { background: var(--green); }
@@ -84,7 +142,7 @@
     /* "New!" : ตัวหนังสือไล่สีเป็นคลื่น เคลื่อนช้าๆ */
     .new-badge {
       font-size: 14px; font-weight: 800; letter-spacing: 0.5px;
-      background: linear-gradient(90deg, #ff4fd8, #ff9f43, #ffe14d, #4dff88, #4dd2ff, #a77bff, #ff4fd8);
+      background: var(--new-gradient);
       background-size: 300% 100%;
       -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent; color: transparent;
@@ -92,7 +150,7 @@
     }
     @keyframes newWave { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }
     @media (prefers-reduced-motion: reduce) {
-      .new-badge { animation: none; -webkit-text-fill-color: #ffe14d; color: #ffe14d; background: none; }
+      .new-badge { animation: none; -webkit-text-fill-color: var(--new-solid); color: var(--new-solid); background: none; }
     }
 
     .notice { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 30px 10px; line-height: 1.7; }
@@ -100,21 +158,23 @@
     /* แถบสรุปสถานะ: แถวเดียวเล็กๆ ติดด้านล่างหน้าจอ */
     .statusbar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-      background: #181818; border-top: 1px solid #2a2a2a;
+      background: var(--bar); border-top: 1px solid var(--border);
       padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     }
     .filters { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: center; overflow-x: auto; }
     .chip {
       display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; white-space: nowrap;
-      padding: 6px 12px; border-radius: 999px; border: 1px solid #333;
-      background: #1e1e1e; color: #ccc; font-size: 14px; cursor: pointer;
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong);
+      background: var(--card); color: var(--chip-text); font-size: 14px; cursor: pointer;
     }
-    .chip.active { border-color: #0070f3; color: #fff; background: #0a2a52; }
+    .chip.active { border-color: #0070f3; color: var(--chip-active-text); background: var(--chip-active-bg); }
     .chip.zero { opacity: 0.4; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   </style>
 </head>
 <body>
+
+  <button type="button" class="theme-toggle" id="themeToggle" onclick="toggleTheme()"></button>
 
   <div class="tabs">
     <button class="tab active" data-type="hotel" onclick="switchTab('hotel')">🏨 Hotel</button>
@@ -227,7 +287,7 @@
       // แถบสรุปสถานะด้านล่าง: จุดสี + จำนวน (ปุ่มที่เลือกอยู่จะแสดงชื่อสถานะ, กดซ้ำเพื่อกลับไปดูทั้งหมด)
       const chips = [
         ['all', 'All', null], ['ok', 'Valid', 'var(--green)'], ['soon', 'Soon', 'var(--yellow)'],
-        ['expired', 'Expired', 'var(--red)'], ['none', 'No date', '#bbb'],
+        ['expired', 'Expired', 'var(--red)'], ['none', 'No date', 'var(--dot-none)'],
       ];
       $('filters').innerHTML = chips.map(([k, label, color]) => {
         const active = currentFilter === k;
@@ -277,6 +337,21 @@
           </div>`;
       }).join('');
     }
+
+    // ===== สลับธีม Light / Dark (จำค่าที่เลือกไว้ในเบราว์เซอร์) =====
+    function updateThemeButton() {
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
+      const btn = $('themeToggle');
+      btn.textContent = light ? '🌙' : '☀️';
+      btn.title = btn.ariaLabel = light ? 'Switch to dark mode' : 'Switch to light mode';
+    }
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('theme', next); } catch (e) {}
+      updateThemeButton();
+    }
+    updateThemeButton();
 
     // เปิดหน้าแล้วแสดงทั้งหมดทันที
     switchTab('hotel');
